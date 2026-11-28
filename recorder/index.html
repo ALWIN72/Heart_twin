@@ -26,10 +26,10 @@
   </script>
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles/tokens.css?v=22" />
-  <link rel="stylesheet" href="./styles/base.css?v=22" />
-  <link rel="stylesheet" href="./styles/components.css?v=22" />
-  <link rel="stylesheet" href="./styles/print.css?v=22" />
+  <link rel="stylesheet" href="./styles/tokens.css?v=23" />
+  <link rel="stylesheet" href="./styles/base.css?v=23" />
+  <link rel="stylesheet" href="./styles/components.css?v=23" />
+  <link rel="stylesheet" href="./styles/print.css?v=23" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -66,11 +66,17 @@
                 </div>
               </div>
 
-              <button class="glass-circle-btn" id="home-menu-btn" onclick="window.toggleDrawer && window.toggleDrawer()" aria-label="Open menu">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
-                </svg>
-              </button>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" id="home-tour-btn" style="display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border-radius:999px; background:rgba(255,255,255,0.18); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.28); color:#FFFFFF; font-size:12px; font-weight:700; cursor:pointer;">
+                  <span style="width:16px; height:16px; border-radius:50%; background:rgba(255,255,255,0.25); display:inline-flex; align-items:center; justify-content:center; font-family:Georgia,serif; font-style:italic; font-size:11px;">i</span>
+                  <span>App Guide</span>
+                </button>
+                <button class="glass-circle-btn" id="home-menu-btn" onclick="window.toggleDrawer && window.toggleDrawer()" aria-label="Open menu">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <!-- Hero Zone -->
@@ -88,7 +94,6 @@
               <div class="glass-status-pill" id="home-status-pill">
                 <span class="status-dot normal"></span>
                 <span id="home-status-text">Normal Resting HR</span>
-                <span style="font-size:11px; opacity:0.7; margin-left:2px;">ⓘ</span>
               </div>
 
               <!-- Hero Title (48px, 2 Lines) -->
@@ -367,17 +372,18 @@
     import { runMigrationIfNeeded } from './storage/migrate.js';
     import { getCurrentUser } from './api/client.js';
 
-    import { renderOnboarding } from './screens/onboarding.js?v=33';
-    import { renderAuth } from './screens/auth.js?v=33';
-    import { renderHome } from './screens/home.js?v=33';
-    import { renderRecordBrowse } from './screens/record-browse.js?v=33';
-    import { renderRecordPlayer } from './screens/record-player.js?v=33';
-    import { renderCalm, stopCalm } from './screens/calm.js?v=33';
-    import { renderResult } from './screens/result.js?v=33';
-    import { renderTrends } from './screens/trends.js?v=33';
-    import { renderProfile } from './screens/profile.js?v=33';
-    import { renderShare } from './screens/share.js?v=33';
+    import { renderOnboarding } from './screens/onboarding.js?v=34';
+    import { renderAuth } from './screens/auth.js?v=34';
+    import { renderHome } from './screens/home.js?v=34';
+    import { renderRecordBrowse } from './screens/record-browse.js?v=34';
+    import { renderRecordPlayer } from './screens/record-player.js?v=34';
+    import { renderCalm, stopCalm } from './screens/calm.js?v=34';
+    import { renderResult } from './screens/result.js?v=34';
+    import { renderTrends } from './screens/trends.js?v=34';
+    import { renderProfile } from './screens/profile.js?v=34';
+    import { renderShare } from './screens/share.js?v=34';
     import { showToast } from './ui/toast.js';
+    import { initInfoGuide } from './ui/info-guide.js?v=34';
 
     let currentUser = null;
 
@@ -524,6 +530,7 @@
           loadScreen(newScreen);
         }
       });
+      initInfoGuide();
 
       // If not signed in, take the user directly to Sign In / Create Profile screen
       if (!currentUser) {
