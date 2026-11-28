@@ -56,7 +56,7 @@ export async function renderHome(container, { user, onStartRecording, onOpenMenu
   }
 
   // Determine Status Pill
-  let statusText = 'Normal for you';
+  let statusText = 'Normal Resting HR';
   let statusDotClass = 'normal';
   let statusExplanation = 'Your resting cardiac rhythm and heart rate variability closely match your baseline model.';
 
@@ -74,7 +74,7 @@ export async function renderHome(container, { user, onStartRecording, onOpenMenu
       statusDotClass = 'slight';
       statusExplanation = 'Mild autonomic variation detected compared to your typical baseline. Within expected daily fluctuations.';
     } else {
-      statusText = 'Normal for you';
+      statusText = 'Normal Resting HR';
       statusDotClass = 'normal';
       statusExplanation = 'Your cardiac motion and HRV are steady and consistent with your ECHO personal digital twin profile.';
     }

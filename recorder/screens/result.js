@@ -92,22 +92,60 @@ export function renderResult(container, { analysisResult, serverScoreResult, con
   const isOver60s = (res.duration || 60) >= 55;
   const placementName = res.placement || 'Center Sternum (Optimal)';
 
-  let verdictText = 'Normal for you';
-  let verdictColor = '#059669';
-  let verdictBg = 'rgba(16, 185, 129, 0.12)';
-  let verdictSub = 'Your cardiac micro-vibrations match your personal baseline.';
-
-  if (res.verdict && res.verdict.includes('Different')) {
-    verdictText = 'Different from your usual';
-    verdictColor = '#DC2626';
-    verdictBg = 'rgba(239, 68, 68, 0.12)';
-    verdictSub = 'Notable variation from your typical baseline. Consider resting and rechecking.';
-  } else if (res.verdict && res.verdict.includes('Slightly')) {
-    verdictText = 'Slightly different today';
-    verdictColor = '#D97706';
-    verdictBg = 'rgba(245, 158, 11, 0.12)';
-    verdictSub = 'Mild variance from your usual baseline. Normal autonomic fluctuation.';
+  function classifyBpmZone(hr) {
+    if (hr < 40) {
+      return {
+        label: 'Critically Low Heart Rate',
+        color: '#DC2626',
+        bg: 'rgba(239, 68, 68, 0.12)',
+        sub: 'Heart rate is dangerously low (< 40 bpm). Seek medical attention if you feel dizzy, faint, or short of breath.'
+      };
+    }
+    if (hr < 60) {
+      return {
+        label: 'Low / Bradycardia Range',
+        color: '#D97706',
+        bg: 'rgba(245, 158, 11, 0.12)',
+        sub: 'Heart rate is below typical resting range (40–59 bpm). Common in well-trained athletes, or monitor if symptomatic.'
+      };
+    }
+    if (hr <= 100) {
+      return {
+        label: 'Normal Resting Heart Rate',
+        color: '#059669',
+        bg: 'rgba(16, 185, 129, 0.12)',
+        sub: 'Heart rate is within the normal adult resting range (60–100 bpm).'
+      };
+    }
+    if (hr <= 120) {
+      return {
+        label: 'Elevated Heart Rate',
+        color: '#D97706',
+        bg: 'rgba(245, 158, 11, 0.12)',
+        sub: 'Heart rate is mildly elevated (101–120 bpm). Can occur after stress, caffeine, or recent activity—rest and recheck.'
+      };
+    }
+    if (hr <= 150) {
+      return {
+        label: 'High Heart Rate (Tachycardia)',
+        color: '#EA580C',
+        bg: 'rgba(234, 88, 12, 0.12)',
+        sub: 'Heart rate is high (121–150 bpm). If you are at rest, sit calmly and recheck; consult a doctor if persistent.'
+      };
+    }
+    return {
+      label: 'Dangerously High Heart Rate',
+      color: '#DC2626',
+      bg: 'rgba(239, 68, 68, 0.12)',
+      sub: 'Heart rate is dangerously high (> 150 bpm). Stop exertion and seek medical attention if accompanied by chest pain or dizziness.'
+    };
   }
+
+  const bpmZone = classifyBpmZone(bpm);
+  const verdictText = bpmZone.label;
+  const verdictColor = bpmZone.color;
+  const verdictBg = bpmZone.bg;
+  const verdictSub = bpmZone.sub;
 
   container.innerHTML = `
     <div style="padding: 24px 20px 104px 20px; display:flex; flex-direction:column; gap:18px; min-height:100%; background:var(--light-page);">

@@ -694,7 +694,7 @@ async function finishRecording({ user, context }) {
       respRate: 14,
       qualityScore: avgSqi,
       quality: avgSqi >= 80 ? 'Good' : avgSqi >= 50 ? 'Fair' : 'Poor',
-      verdict: 'Normal for you',
+      verdict: liveMedianBpm < 40 ? 'Critically Low HR' : liveMedianBpm < 60 ? 'Low HR' : liveMedianBpm <= 100 ? 'Normal Resting HR' : liveMedianBpm <= 120 ? 'Elevated HR' : liveMedianBpm <= 150 ? 'High HR' : 'Dangerously High HR',
     };
   } else if (liveMedianBpm >= 42 && liveMedianBpm <= 180) {
     // Keep Result BPM strictly matched to the live smartwatch-smoothed BPM measured on chest
@@ -743,18 +743,13 @@ async function finishRecording({ user, context }) {
   const approxHz = _rawLinear.length && duration > 0 ? Math.round(_rawLinear.length / duration) : 200;
   const computedHr = analysis.bpm || _liveBpm || 72;
 
-  // Compute real verdict from personal baseline + server twin score + resting HR bounds
-  let computedVerdict = 'Normal for you';
-  try {
-    const baseline = await getBaseline(subjectId, context);
-    if (baseline) {
-      const cmp = compareWithBaseline({ bpm: computedHr, sdnn: analysis.sdnn || 38 }, baseline);
-      computedVerdict = cmp.verdict;
-    }
-  } catch (_) {}
-  if (context === 'Resting' && (computedHr > 100 || computedHr < 45)) {
-    computedVerdict = 'Slightly different';
-  }
+  // Compute real verdict from real-world BPM thresholds
+  let computedVerdict = computedHr < 40 ? 'Critically Low HR'
+    : computedHr < 60 ? 'Low HR'
+    : computedHr <= 100 ? 'Normal Resting HR'
+    : computedHr <= 120 ? 'Elevated HR'
+    : computedHr <= 150 ? 'High HR'
+    : 'Dangerously High HR';
 
   // 3. Upload to server matching contract (auto_id prevents cross-device collisions in PostgreSQL)
   let serverScore = null;
