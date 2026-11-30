@@ -182,7 +182,8 @@ def _score(subject: str, recording: str) -> dict:
             else:
                 return {"ok": False, "error": "New user detected. Please upload at least 6 recordings to train your model."}
         return {"ok": False, "error": res["error"]}
-    return {"ok": True, "score": res.get("score"), "placement": res.get("placement"),
+    return {"ok": True, "score": res.get("score"), "threshold": float(mon.threshold),
+            "placement": res.get("placement"),
             "alert": res.get("alert") or res.get("status", "Scored against your trained twin.")}
 
 
