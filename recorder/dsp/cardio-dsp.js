@@ -458,6 +458,15 @@ export function analyzeRecording(rows, gyroRows = null) {
   const drift = movavgC(sig, Math.round(fs));
   const { env, hpScg, usedGyro } = buildFusedCardiacEnvelope(sig, alignedGyro, fs);
 
+  // Reject flat/off-chest sensor noise (e.g. phone sitting on a bed or table)
+  const hpStd = std(hpScg);
+  let hpPeak = 0;
+  for (let i = 0; i < hpScg.length; i++) {
+    const a = Math.abs(hpScg[i]);
+    if (a > hpPeak) hpPeak = a;
+  }
+  const hpCrest = hpPeak / (hpStd + 1e-6);
+
   // Trim first 1.5s (phone placement) and last 1.0s (phone pickup) for BPM/HRV when recording >= 10s
   const trimStart = duration >= 10 ? Math.floor(1.5 * fs) : 0;
   const trimEnd = duration >= 10 ? env.length - Math.floor(1.0 * fs) : env.length;
@@ -465,6 +474,17 @@ export function analyzeRecording(rows, gyroRows = null) {
   const consensus = extractConsensusBpm(cleanEnv, fs);
 
   const { bpm, beats, rr, strength } = consensus;
+  if (hpStd < 0.008 || (hpStd < 0.016 && hpCrest < 2.8) || strength < 0.18 || beats.length < 4) {
+    return {
+      ok: false,
+      fs,
+      duration: Math.round(duration),
+      bpm: 0,
+      quality: 'Poor',
+      qualityScore: 12,
+      reason: 'No valid cardiac vibration detected (phone may be off-chest).',
+    };
+  }
   const sdnn = rr.length > 1 ? Math.sqrt(avg(rr.map((v) => (v - avg(rr)) ** 2))) : 0;
   const dd = [];
   for (let i = 1; i < rr.length; i++) dd.push(rr[i] - rr[i - 1]);
@@ -601,6 +621,12 @@ export function updateCoach(liveBuf, g = { x: 0, y: 0, z: 9.81 }) {
   // 1. 4-25 Hz Cardiac Bandpass & SCG+Gyro Envelope Fusion
   const { env, hpScg } = buildFusedCardiacEnvelope(mags, gyroMags, fs);
   const sd = std(hpScg);
+  let peakAmp = 0;
+  for (let i = 0; i < hpScg.length; i++) {
+    const a = Math.abs(hpScg[i]);
+    if (a > peakAmp) peakAmp = a;
+  }
+  const crest = peakAmp / (sd + 1e-6);
 
   // 2. Jerk / Motion artifact calculation on bandpass-filtered cardiac signal
   let jerk = 0;
@@ -629,9 +655,9 @@ export function updateCoach(liveBuf, g = { x: 0, y: 0, z: 9.81 }) {
     placement = 'Tilted Left (Apex)';
   }
 
-  // 4. Decision Tree for Guidance & SQI
+  // 4. Decision Tree for Guidance & SQI (rejects flat bed/table MEMS noise via energy + crest factor)
   let score, badge, message, hint, color;
-  if (sd < 0.002) {
+  if (sd < 0.008 || (sd < 0.016 && crest < 2.8)) {
     score = 12;
     badge = 'No Signal';
     message = 'No heartbeat detected';
@@ -668,7 +694,8 @@ export function updateCoach(liveBuf, g = { x: 0, y: 0, z: 9.81 }) {
 
   // Report BPM only when valid cardiac signal is present (not No Signal, not Motion Detected)
   const isValidCardiacBeat =
-    sd >= 0.002 &&
+    sd >= 0.008 &&
+    badge !== 'No Signal' &&
     badge !== 'Motion Detected' &&
     strength >= 0.18 &&
     rawBpm >= 40 &&

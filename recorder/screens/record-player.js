@@ -48,6 +48,7 @@ let _waveRms = 0.02;
 let _lastPeakTime = 0;
 let _placementCounts = {};
 let _coachHistory = [];
+let _validBeatCount = 0;
 
 function num(v) {
   return typeof v === 'number' && Number.isFinite(v) ? v : 0;
@@ -96,6 +97,7 @@ export async function renderRecordPlayer(container, { context = 'Resting', durat
   _lastPeakTime = performance.now();
   _placementCounts = {};
   _coachHistory = [];
+  _validBeatCount = 0;
 
   const sessionTitle = context === 'After activity' ? 'After Workout' : 'Morning Check';
 
@@ -445,6 +447,7 @@ export async function renderRecordPlayer(container, { context = 'Resting', durat
         _liveBpm = Math.round(_liveBpm * 0.70 + clampedTarget * 0.30);
       }
       _liveBpmHistory.push(_liveBpm);
+      _validBeatCount++;
       _lastValidBeatTime = performance.now();
       if (hrDisplay) hrDisplay.textContent = `${_liveBpm} bpm`;
     } else if (!isOffChestOrShaken && _liveBpm >= 42 && (performance.now() - _lastValidBeatTime) < 5000) {
@@ -685,6 +688,35 @@ async function finishRecording({ user, context }) {
     console.warn('DSP processing warning:', err);
   }
   const liveMedianBpm = _liveBpmHistory.length ? Math.round(median(_liveBpmHistory)) : _liveBpm;
+
+  // Reject off-chest / flat-on-bed noise without uploading or saving fake BPM
+  if (avgSqi < 40 || _validBeatCount < 4 || ((!analysis || !analysis.ok) && liveMedianBpm < 42)) {
+    showToast('No heartbeat detected — place phone flat on your chest.', 'error');
+    const poorResult = {
+      hr: 0,
+      sdnn: 0,
+      rmssd: 0,
+      pnn50: 0,
+      respRate: 0,
+      qualityScore: Math.min(avgSqi, 25),
+      quality: 'Poor',
+      verdict: 'No Signal',
+      placement: dominantPlacement,
+      duration,
+    };
+    navigateTo('result');
+    const resContainer = document.getElementById('screen-result');
+    import('./result.js?v=35').then((mod) => {
+      mod.renderResult(resContainer, {
+        analysisResult: poorResult,
+        serverScoreResult: null,
+        context,
+        user,
+      });
+    });
+    return;
+  }
+
   if (!analysis || !analysis.ok) {
     analysis = {
       bpm: liveMedianBpm,
