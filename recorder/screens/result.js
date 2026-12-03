@@ -9,6 +9,7 @@ import { saveRecording } from '../storage/db.js';
 import { navigateTo } from '../ui/nav.js';
 import { showToast } from '../ui/toast.js';
 import { icons } from '../ui/icons.js';
+import { detectAnomaly, showAnomalyAlertPopup } from '../ui/anomaly-popup.js';
 
 export function renderResult(container, { analysisResult, serverScoreResult, context = 'Resting', user } = {}) {
   const res = analysisResult || {};
@@ -142,6 +143,7 @@ export function renderResult(container, { analysisResult, serverScoreResult, con
   }
 
   const bpmZone = classifyBpmZone(bpm);
+  const anomalyInfo = detectAnomaly({ analysisResult: res, serverScoreResult: server });
   const verdictText = bpmZone.label;
   const verdictColor = bpmZone.color;
   const verdictBg = bpmZone.bg;
@@ -160,6 +162,22 @@ export function renderResult(container, { analysisResult, serverScoreResult, con
           ${context}
         </div>
       </div>
+
+      ${anomalyInfo.isAnomaly ? `
+      <!-- Anomaly Alert Banner -->
+      <div id="res-anomaly-banner" style="background:rgba(239,68,68,0.10); border-radius:20px; padding:12px 16px; border:1px solid rgba(239,68,68,0.32); display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:18px;">⚠️</span>
+          <div>
+            <div style="font-size:12px; font-weight:800; color:#DC2626; text-transform:uppercase; letter-spacing:0.03em;">Anomaly Detected</div>
+            <div style="font-size:12.5px; color:var(--ink); font-weight:600;">Pattern deviated from your personal baseline</div>
+          </div>
+        </div>
+        <button id="res-view-anomaly-btn" style="flex-shrink:0; font-size:11.5px; font-weight:700; color:#FFFFFF; background:#DC2626; border:none; padding:6px 12px; border-radius:12px; cursor:pointer;">
+          Details
+        </button>
+      </div>
+      ` : ''}
 
       <!-- Plain Language Status Hero Card -->
       <div style="background:#FFFFFF; border-radius:28px; padding:22px; border:1px solid var(--border-subtle); box-shadow:var(--shadow-card); text-align:center;">
@@ -301,4 +319,20 @@ export function renderResult(container, { analysisResult, serverScoreResult, con
   document.getElementById('res-share-btn')?.addEventListener('click', () => {
     navigateTo('share');
   });
+
+  const openAnomalyModal = () => {
+    showAnomalyAlertPopup(
+      { analysisResult: res, serverScoreResult: server, context },
+      {
+        onShare: () => navigateTo('share'),
+        onRecheck: () => navigateTo('record-browse'),
+      }
+    );
+  };
+
+  document.getElementById('res-view-anomaly-btn')?.addEventListener('click', openAnomalyModal);
+
+  if (anomalyInfo.isAnomaly) {
+    setTimeout(openAnomalyModal, 250);
+  }
 }
